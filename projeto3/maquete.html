@@ -222,7 +222,7 @@
         '   float fDet = dot(q0, R1);\n' +
         '   vec3 grad = sign(fDet) * (dFdx(bh) * R1 + dFdy(bh) * R2);\n' +
         '   float fade = 1.0 - smoothstep(8.0, 30.0, length(vViewPosition));\n' +
-        '   normal = normalize(abs(fDet) * normal - ' + (SMALL ? '0.0' : '0.06') + ' * fade * grad); }');
+        '   normal = normalize(abs(fDet) * normal - ' + (SMALL ? '0.0' : '0.012') + ' * fade * grad); }');
     };
     return m;
   }
