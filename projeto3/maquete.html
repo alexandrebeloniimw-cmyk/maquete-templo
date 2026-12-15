@@ -1797,9 +1797,21 @@
       box(w, 0.04, d, 0, X((x1 + x2) / 2), FY, Z((y1 + y2) / 2), grp || forroGroup, { material: new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, emissive: 0x7c7c78, emissiveMap: t }), cast: false });
     }
     var lampMat = new THREE.MeshBasicMaterial({ color: 0xfff6d6 });
-    function lamp(xpx, ypx, w, d, grp){ box(w, 0.04, d, 0, X(xpx), FY - 0.04, Z(ypx), grp || forroGroup, { material: lampMat, cast: false }); }
+    // Etapa 127: luminárias com brilho — painel de LED embutido com moldura branca, vidro difusor luminoso e halo de luz suave no teto e no ambiente
+    var haloCv = document.createElement('canvas'); haloCv.width = haloCv.height = 128; (function(){ var g = haloCv.getContext('2d'), r = g.createRadialGradient(64, 64, 3, 64, 64, 62); r.addColorStop(0, 'rgba(255,244,214,1)'); r.addColorStop(0.35, 'rgba(255,240,205,0.45)'); r.addColorStop(1, 'rgba(255,240,205,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); })();
+    var haloMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(haloCv), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    var bezelMat = new THREE.MeshStandardMaterial({ color: 0xf2f1ec, roughness: 0.4, metalness: 0.2 });
+    function addL(m, grp){ if (EXTSKIP) m.userData.noext = true; (grp || forroGroup).add(m); return m; }
+    function halo(xpx, ypx, w, d, grp){ var h = new THREE.Mesh(new THREE.PlaneGeometry(w, d), haloMat); h.rotation.x = Math.PI / 2; h.position.set(X(xpx), FY - 0.07, Z(ypx)); h.renderOrder = 3; addL(h, grp); }
+    function lamp(xpx, ypx, w, d, grp){
+      box(w + 0.08, 0.035, d + 0.08, 0, X(xpx), FY - 0.0375, Z(ypx), grp || forroGroup, { material: bezelMat, cast: false });   // moldura branca
+      box(w, 0.04, d, 0, X(xpx), FY - 0.045, Z(ypx), grp || forroGroup, { material: lampMat, cast: false });                       // difusor luminoso
+      halo(xpx, ypx, w * 2.4, d * 3.6, grp);
+    }
     function lampRound(xpx, ypx){
-      var m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 20), lampMat); m.position.set(X(xpx), FY - 0.04, Z(ypx)); forroGroup.add(m);
+      var rg = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.235, 0.035, 24), bezelMat); rg.position.set(X(xpx), FY - 0.0375, Z(ypx)); addL(rg);
+      var m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 24), lampMat); m.position.set(X(xpx), FY - 0.045, Z(ypx)); addL(m);
+      halo(xpx, ypx, 1.3, 1.3);
     }
     // nave + altar (y230..720)
     isopor(40, 230, 600, 720, NEXT / S);   // Etapa 96: o forro estica com a nave (placas mantêm 0,6 m)
