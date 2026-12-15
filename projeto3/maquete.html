@@ -213,6 +213,16 @@
         ' diffuseColor.rgb *= 1.0 - 0.14 * vert * (1.0 - smoothstep(0.0, 0.45, vWP.y));\n' +   // Etapa 121: escurecimento suave no encontro parede/piso (oclusão ambiente falsa, quase sem custo)
         ' float gnd = (1.0 - vert) * (1.0 - smoothstep(0.02, 0.1, vWP.y));\n' +
         ' diffuseColor.rgb *= 1.0 + gnd * ((vn(vWP * 0.12) - 0.5) * 0.22 + (vn(vWP * 0.55) - 0.5) * 0.12);');   // Etapa 121: manchas de tom em grande escala no chão (grama e calçada menos chapadas)
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor * (0.86 + 0.28 * vn(vWP * 9.0)), 0.05, 1.0);')   // Etapa 122: brilho irregular (superfície real não é uniforme)
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' +
+        ' { float bh = vn(vWP * 38.0) * 0.6 + vn(vWP * 110.0) * 0.4;\n' +   // Etapa 122: relevo fino de reboco/concreto (bump por derivadas, sem imagem)
+        '   vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition);\n' +
+        '   vec3 R1 = cross(q1, normal), R2 = cross(normal, q0);\n' +
+        '   float fDet = dot(q0, R1);\n' +
+        '   vec3 grad = sign(fDet) * (dFdx(bh) * R1 + dFdy(bh) * R2);\n' +
+        '   float fade = 1.0 - smoothstep(8.0, 30.0, length(vViewPosition));\n' +
+        '   normal = normalize(abs(fDet) * normal - ' + (SMALL ? '0.0' : '0.06') + ' * fade * grad); }');
     };
     return m;
   }
