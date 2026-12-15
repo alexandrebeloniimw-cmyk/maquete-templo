@@ -1841,17 +1841,34 @@
   })();
 
   // ---------- Árvores ----------
-  function tree(x, z, s){
-    var t = new THREE.Group();
-    var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.15 * s, 0.2 * s, 1.2 * s, 8), mat(0x7a5a3a)); trunk.position.y = 0.6 * s; trunk.castShadow = true; t.add(trunk);
-    var crown = new THREE.Mesh(new THREE.SphereGeometry(1.0 * s, 10, 8), mat(0x6fa860)); crown.position.y = 2.0 * s; crown.castShadow = true; t.add(crown);
-    // Etapa 86: copa irregular (4 massas de folhas em verdes diferentes) e ramos
-    [[0.7, 1.7, 0.2, 0.7, 0x5e9a52], [-0.65, 1.8, -0.3, 0.65, 0x7bb06a], [0.1, 2.7, -0.2, 0.62, 0x6aa85b], [-0.2, 1.6, 0.7, 0.55, 0x58924d]].forEach(function(q){
-      var lb = new THREE.Mesh(new THREE.SphereGeometry(q[3] * s, 8, 6), mat(q[4])); lb.position.set(q[0] * s, q[1] * s, q[2] * s); lb.castShadow = true; t.add(lb); });
-    [[0.35, 0.45], [-0.3, -0.5]].forEach(function(q){ var br = new THREE.Mesh(new THREE.CylinderGeometry(0.04 * s, 0.07 * s, 0.9 * s, 6), mat(0x6d4f33)); br.position.set(q[0] * s, 1.45 * s, 0); br.rotation.z = -q[1]; t.add(br); });
+  // Etapa 123: copas orgânicas — massas de folhas deformadas por ruído, com cor por vértice (mais claras no topo, mais escuras por baixo)
+  var leafMat = mat(0xffffff, { vertexColors: true, roughness: 0.95 }), leafGeos = [];
+  function leafGeo(k){
+    if (leafGeos[k]) return leafGeos[k];
+    var g = new THREE.IcosahedronGeometry(1, SMALL ? 1 : 2), p = g.attributes.position, n = p.count, cols = new Float32Array(n * 3), sd = 11 + k * 7, v = new THREE.Vector3(), c = new THREE.Color();
+    function rn(){ sd = (sd * 16807) % 2147483647; return sd / 2147483647; }
+    var ph = [rn() * 6, rn() * 6, rn() * 6];
+    for (var i = 0; i < n; i++){
+      v.fromBufferAttribute(p, i);
+      var w = 1 + 0.16 * Math.sin(v.x * 3.1 + ph[0]) * Math.cos(v.y * 2.7 + ph[1]) + 0.12 * Math.sin(v.z * 4.3 + v.x * 2.0 + ph[2]);
+      p.setXYZ(i, v.x * w, v.y * w * 0.9, v.z * w);
+      c.setRGB(0.80, 0.80, 0.80).multiplyScalar(0.74 + 0.26 * (v.y * 0.5 + 0.5) + 0.07 * Math.sin(v.x * 9.0 + v.z * 7.0 + ph[0]));
+      cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(cols, 3)); return (leafGeos[k] = g);
+  }
+  function tree(x, z, s, ti){
+    var t = new THREE.Group(); ti = ti || 0;
+    var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * s, 0.22 * s, 1.5 * s, 8), mat(0x6d4f33)); trunk.position.y = 0.75 * s; trunk.castShadow = true; t.add(trunk);
+    [[0.35, 0.45, 0], [-0.3, -0.5, 0]].forEach(function(q){ var br = new THREE.Mesh(new THREE.CylinderGeometry(0.04 * s, 0.07 * s, 0.9 * s, 6), mat(0x6d4f33)); br.position.set(q[0] * s, 1.5 * s, 0); br.rotation.z = -q[1]; t.add(br); });
+    [[0, 2.15, 0, 1.0, 0x6fa860], [0.75, 1.75, 0.2, 0.72, 0x5e9a52], [-0.7, 1.85, -0.3, 0.7, 0x7bb06a], [0.1, 2.75, -0.2, 0.66, 0x78b066], [-0.2, 1.65, 0.75, 0.58, 0x58924d]].forEach(function(q, i){
+      var lb = new THREE.Mesh(leafGeo((i + ti) % 3), mat(0xffffff, { vertexColors: true, roughness: 0.95 }));
+      lb.material = leafMats[q[4]] || (leafMats[q[4]] = (function(){ var m2 = leafMat.clone(); m2.color.setHex(q[4]); m2.onBeforeCompile = leafMat.onBeforeCompile; return m2; })());
+      lb.scale.set(q[3] * s * 1.05, q[3] * s, q[3] * s * 1.05); lb.position.set(q[0] * s, q[1] * s, q[2] * s); lb.rotation.y = i * 1.3; lb.castShadow = true; t.add(lb); });
     t.position.set(x, 0, z); root.add(t);
   }
-  [[-9.5,-16],[-10.5,-8],[-9.2,0],[-10,8],[-9.3,14],[9.6,-15],[10.5,-6],[9.4,2],[10.2,10],[9.5,14]].forEach(function(p, i){ tree(p[0], p[1], 0.9 + (i % 3) * 0.15); });
+  var leafMats = {};
+  [[-9.5,-16],[-10.5,-8],[-9.2,0],[-10,8],[-9.3,14],[9.6,-15],[10.5,-6],[9.4,2],[10.2,10],[9.5,14]].forEach(function(p, i){ tree(p[0], p[1], 0.9 + (i % 3) * 0.15, i); });
 
   // ---------- Nomes (rótulos flutuantes) ----------
   function label(text, xpx, ypx, h, wUnits){
