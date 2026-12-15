@@ -100,7 +100,7 @@
   <button id="tRoof" class="on">🏠 Telhado</button>
   <button id="tLabels">🏷 Nomes</button>
   <button id="tSpin">🔄 Girar</button>
-  <button id="tPeople" class="on">🧍 Pessoas</button>
+  <button id="tPeople">🧍 Pessoas</button>
   <button id="tNight">🌙 Ver a noite</button>
 </div>
     <div class="ctasub">Conheça tudo em cerca de 2 minutos, sem precisar mexer em nada.</div>
@@ -2112,6 +2112,7 @@
     var b = document.getElementById('tNight'); b.classList.toggle('on', on); b.textContent = on ? '☀️ Ver o dia' : '🌙 Ver a noite';
   }
   document.getElementById('tPeople').onclick = function(){ var on = !this.classList.contains('on'); this.classList.toggle('on', on); peopleList.forEach(function(g){ g.visible = on; }); };
+  (function(){ var b = document.getElementById('tPeople'); b.classList.remove('on'); peopleList.forEach(function(g){ g.visible = false; }); })();   // Etapa 126: pessoas ocultas por padrão (o botão 🧍 Pessoas as mostra de novo)
   document.getElementById('tNight').onclick = function(){ var b = this; b.textContent = '⏳ Aguarde…'; requestAnimationFrame(function(){ setTimeout(function(){ setNight(!isNight); need = 40; }, 20); }); };
   // Etapa 75: pré-aquece os shaders do modo noite em segundo plano (o 1º clique deixa de travar)
   setTimeout(function(){ if (isNight || window.__tourActive) return; try { setNight(true); renderer.compile(scene, camera); setNight(false); need = 10; } catch (e) { try { setNight(false); } catch (e2) {} } }, 3500);
