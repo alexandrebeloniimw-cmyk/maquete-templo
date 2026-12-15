@@ -11,6 +11,7 @@
   html, body { margin:0; height:100%; overflow:hidden; font-family:"Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color:var(--ink); background:#e9eff6; -webkit-tap-highlight-color:transparent; }
   #app { display:flex; width:100%; height:100%; }
   #stage { position:relative; flex:1 1 auto; min-width:0; min-height:0; background:linear-gradient(#cfe0f1,#e6efdc); }
+  #stage::after { content:''; position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at center, rgba(0,0,0,0) 62%, rgba(20,30,45,0.2) 100%); z-index:1; }   /* Etapa 121: vinheta suave de câmera */
   #c { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
   #side { order:-1; flex:0 0 332px; width:332px; background:var(--bg); border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; overflow-y:auto; scrollbar-width:thin; }
   #side.hide { display:none; }
@@ -155,6 +156,12 @@
     g.addColorStop(0, '#4f86c9'); g.addColorStop(0.25, '#7fb0e3'); g.addColorStop(0.42, '#c4dcf0'); g.addColorStop(0.495, '#eef2f2');
     g.addColorStop(0.505, '#d9e0d3'); g.addColorStop(1, '#a9b79f');
     x.fillStyle = g; x.fillRect(0, 0, 1024, 512);
+    var sg = x.createRadialGradient(396, 128, 0, 396, 128, 170);   // Etapa 121: brilho do sol no céu
+    sg.addColorStop(0, 'rgba(255,244,214,0.85)'); sg.addColorStop(0.18, 'rgba(255,236,190,0.35)'); sg.addColorStop(1, 'rgba(255,236,190,0)');
+    x.fillStyle = sg; x.fillRect(0, 0, 1024, 300);
+    var hz = x.createLinearGradient(0, 200, 0, 262);   // faixa de névoa no horizonte
+    hz.addColorStop(0, 'rgba(238,242,242,0)'); hz.addColorStop(1, 'rgba(238,242,242,0.55)');
+    x.fillStyle = hz; x.fillRect(0, 200, 1024, 62);
     var seed = 7; function rnd(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     for (var i = 0; i < 26; i++) {
       var cx = 90 + rnd() * 840, cy = 60 + rnd() * 150, w = 50 + rnd() * 110;
@@ -174,11 +181,11 @@
     var pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(envScene, 0.02).texture; pm.dispose();
   } catch (e) {}
 
-  var hemi = new THREE.HemisphereLight(0xffffff, 0x9fae98, 0.08); scene.add(hemi);
+  var hemi = new THREE.HemisphereLight(0xcfe3ff, 0xa9b79f, 0.2); scene.add(hemi);
   var sun = new THREE.DirectionalLight(0xffeccf, 0.78);
   sun.position.set(22, 30, 19);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(SMALL ? 1024 : 2048, SMALL ? 1024 : 2048); sun.shadow.radius = 2.5;
+  sun.shadow.mapSize.set(SMALL ? 1024 : 2048, SMALL ? 1024 : 2048); sun.shadow.radius = SMALL ? 2.5 : 3.5; sun.shadow.normalBias = 0.025;
   var sc = sun.shadow.camera; sc.left = -32; sc.right = 32; sc.top = 35; sc.bottom = -30; sc.near = 1; sc.far = 130;
   sun.shadow.bias = -0.0004;
   scene.add(sun);
@@ -202,7 +209,10 @@
         ' vec3 wn = normalize(cross(dFdx(vWP), dFdy(vWP)));\n' +
         ' float vert = 1.0 - step(0.5, abs(wn.y));\n' +
         ' float dirt = (1.0 - smoothstep(0.0, 0.6, vWP.y)) * vert;\n' +
-        ' diffuseColor.rgb *= 1.0 - 0.2 * dirt * (0.45 + vn(vWP * 7.0));');
+        ' diffuseColor.rgb *= 1.0 - 0.2 * dirt * (0.45 + vn(vWP * 7.0));\n' +
+        ' diffuseColor.rgb *= 1.0 - 0.14 * vert * (1.0 - smoothstep(0.0, 0.45, vWP.y));\n' +   // Etapa 121: escurecimento suave no encontro parede/piso (oclusão ambiente falsa, quase sem custo)
+        ' float gnd = (1.0 - vert) * (1.0 - smoothstep(0.02, 0.1, vWP.y));\n' +
+        ' diffuseColor.rgb *= 1.0 + gnd * ((vn(vWP * 0.12) - 0.5) * 0.22 + (vn(vWP * 0.55) - 0.5) * 0.12);');   // Etapa 121: manchas de tom em grande escala no chão (grama e calçada menos chapadas)
     };
     return m;
   }
@@ -2048,7 +2058,7 @@
     scene.environment = on ? null : dayEnv;
     skyMat.color.set(on ? 0x0b1331 : 0xffffff);
     sun.color.set(on ? 0x9db4ff : 0xffeccf); sun.intensity = on ? 0.1 : 0.78;
-    hemi.color.set(on ? 0x6f86c8 : 0xffffff); hemi.intensity = on ? 0.12 : 0.08;
+    hemi.color.set(on ? 0x6f86c8 : 0xcfe3ff); hemi.intensity = on ? 0.12 : 0.2;
     inner.intensity = on ? 0.0 : 0.28;
     nightLights.forEach(function(l){ l.intensity = on ? l.userData.k * 0.7 : 0; if (on) scene.add(l); else scene.remove(l); });
     nightStars.visible = on;
