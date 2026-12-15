@@ -315,6 +315,7 @@
     piece(lh, h, null);
     if (g.sill){ piece(0, g.sill, null); if (!g.open) piece(g.sill, lh, glass); }
   }
+  var baseMat = new THREE.MeshStandardMaterial({ color: 0xf7f5ef, roughness: 0.45 });
   function wall(horiz, fixed, a1, a2, h, gaps, color, thick){
     gaps = (gaps || []).slice().sort(function(p, q){ return p.a - q.a; });
     var tt = thick || T, cur = a1;
@@ -322,6 +323,9 @@
       if (b - a <= 0.5) return;
       var len = (b - a) * S, mid = (a + b) / 2;
       wbox(horiz, mid, fixed, len, 0, h, tt, color);
+      if (color === C.wallIn || color === C.wall){   // Etapa 124: rodapé branco de 10 cm nas paredes internas lisas
+        var rb = horiz ? box(len, 0.1, tt + 0.03, 0, X(mid), 0.05, Z(fixed), null, { material: baseMat, cast: false }) : box(tt + 0.03, 0.1, len, 0, X(fixed), 0.05, Z(mid), null, { material: baseMat, cast: false });
+      }
     }
     gaps.forEach(function(g){ seg(cur, g.a); opening(horiz, fixed, g, h, color, tt); cur = g.b; });
     seg(cur, a2);
